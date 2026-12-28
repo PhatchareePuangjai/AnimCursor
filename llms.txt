@@ -38,7 +38,7 @@ CI runs `swift test` and `scripts/build-app.sh` on macOS 15.
 1. `Overlay.tick` reads the pointer and builds a `PointerSample`.
 2. `Behavior.update` sets `Behavior.gesture`. The first match wins: drag, dizzy, wave, press, scroll, sleep. Otherwise it is `nil`. It is never `idle` or `walk`.
 3. `Scene.update` moves each `Walker` (the lead and the optional friend) and the yarn.
-4. `Overlay.mood(of:isLead:)` picks the `Mood` to show. A pat shows `press`, even during a drag. Otherwise the gesture wins, with three exceptions: `press` itself, `sleep` while there is yarn, and `drag` for the friend. If no gesture applies, a speed above 12 desk units per second is `walk`, and anything slower is `idle`.
+4. For sprites only, `Overlay.mood(of:isLead:)` picks the `Mood` to show. Built-in characters skip this step: `Pose` reads the walker's blended gestures and reach. A pat shows `press`, even during a drag. Otherwise the gesture wins, with three exceptions: `press` itself, `sleep` while there is yarn, and `drag` for the friend. If no gesture applies, a speed above 12 desk units per second is `walk`, and anything slower is `idle`.
 5. A `Performer` draws. `ToyPerformer` turns the `Walker` into a `Pose` and renders it to a `CAMetalLayer`. `SpritePerformer` picks a cell from a `SpriteSheet`, adds a `Flourish`, and moves a `CALayer`.
 
 ### Coordinates
@@ -51,7 +51,7 @@ CI runs `swift test` and `scripts/build-app.sh` on macOS 15.
 
 ### What the tests check
 
-- Movement: characters settle, stay off the click point and on the screen, and face the viewer while they reverse. They stay in place during `sleep`, `wave` and `dizzy`.
+- Movement: characters settle, and then stay off the click point. The lead stays on the screen, passes the viewer when it reverses, and does not move sideways during `sleep`, `wave` and `dizzy`.
 - Built-in characters: each one draws at rest and in `wave`, `drag` and `sleep`, in both looks. In a 160 × 160 picture it needs more than 1500 opaque pixels and must not touch the top, left or right edge. These tests are skipped without Metal.
 - Packs: bad `pack.json` files fail with a useful message. The files in `Examples` exist. No test decodes a sprite image.
 
@@ -154,7 +154,7 @@ Each animation has these fields:
 The app ignores unknown fields, so check your spelling. `frames` decides how the app reads the file:
 
 - With `frames`, the app reads the first image in the file as a sheet. Each side can be up to 16384 pixels.
-- Without `frames`, the app plays the file as a still image, GIF or animated PNG. It can have up to 300 frames. The app ignores `columns`, and shrinks frames that are longer than 512 pixels on a side. It plays all frames at one constant speed, so set `fps` if the delays differ.
+- Without `frames`, the app plays the file as a still image, GIF or animated PNG. It can have up to 300 frames. The app ignores `columns`, and shrinks frames that are longer than 512 pixels on a side. It plays all frames at one constant speed. To hold a frame longer, repeat it in the file.
 
 ### Moods
 
@@ -164,7 +164,7 @@ This table gives the trigger of each mood. If two apply, see steps 2 and 4 of "W
 |---|---|
 | `idle` | The character stands still. |
 | `walk` | It follows the pointer. The playback speed follows the walking speed, from 0.7 to 2 times. |
-| `press` | For about 0.42 seconds after a click, or during a pat at the yarn. It plays once and holds its last frame. Fit the action in that time, for example 8 frames at 24 fps. Fast repeated clicks do not restart it. |
+| `press` | For about 0.42 seconds after a click (lead only), or during a pat at the yarn. It plays once and holds its last frame. Fit the action in that time, for example 8 frames at 24 fps. Fast repeated clicks do not restart it. |
 | `wave` | For 1.9 seconds after a right-click. |
 | `drag` | The main button is down, and was held for 0.42 seconds or pulled more than 6 points. |
 | `scroll` | Until 0.6 seconds after the last scroll. |
