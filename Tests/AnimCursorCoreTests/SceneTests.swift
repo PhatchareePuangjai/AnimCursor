@@ -101,6 +101,14 @@ private func covers(_ walker: Walker, _ point: CGPoint) -> Bool {
         }
     }
 
+    @Test func washesAfterARestAndStopsOnMove() {
+        var scene = Scene(pointer: CGPoint(x: 700, y: 400))
+        scene.run(7, pointer: CGPoint(x: 700, y: 400))
+        #expect(scene.lead.blend.wash > 0.9)
+        scene.run(1, pointer: CGPoint(x: 1200, y: 400))
+        #expect(scene.lead.blend.wash < 0.1)
+    }
+
     @Test func friendsKeepSomeDistance() {
         var scene = Scene(pointer: CGPoint(x: 700, y: 400))
         scene.hasFriend = true
