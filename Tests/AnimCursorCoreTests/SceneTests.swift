@@ -148,6 +148,16 @@ private func covers(_ walker: Walker, _ point: CGPoint) -> Bool {
         #expect(scene.lead.attention == 0)
     }
 
+    /// Washing closes the eyes, and someone who watches a caret needs them.
+    @Test func nobodyWashesWhileLookingAtAGaze() {
+        let pointer = CGPoint(x: 750, y: 450)
+        var scene = Scene(pointer: pointer)
+        scene.run(7, pointer: pointer)
+        #expect(scene.lead.blend.wash > 0.5)
+        scene.run(7, pointer: pointer, gaze: CGPoint(x: 100, y: 300))
+        #expect(scene.lead.blend.wash < 0.01)
+    }
+
     @Test func yarnIsMoreInterestingThanAGaze() {
         var scene = Scene(pointer: CGPoint(x: 750, y: 450))
         scene.throwYarn(in: screen)
@@ -248,6 +258,36 @@ private func covers(_ walker: Walker, _ point: CGPoint) -> Bool {
             scene.run(1, pointer: CGPoint(x: 1000, y: 400), gesture: mood)
             #expect(scene.lead.x == x)
         }
+    }
+
+    @Test func washesAfterARestAndStopsOnMove() {
+        var scene = Scene(pointer: CGPoint(x: 700, y: 400))
+        scene.run(7, pointer: CGPoint(x: 700, y: 400))
+        #expect(scene.lead.blend.wash > 0.9)
+        scene.run(1, pointer: CGPoint(x: 1200, y: 400))
+        #expect(scene.lead.blend.wash < 0.1)
+    }
+
+    @Test func leavesPawPrintsOnlyWhileWalking() {
+        var scene = Scene(pointer: CGPoint(x: 300, y: 400))
+        var trail = PawTrail(), prints = 0
+        scene.run(2, pointer: CGPoint(x: 300, y: 400))
+        for _ in 0..<240 {
+            scene.run(1.0 / 120, pointer: CGPoint(x: 1100, y: 400))
+            if let print = trail.follow(scene.lead) {
+                prints += 1
+                #expect(print.position.x < scene.lead.x)
+            }
+        }
+        #expect(prints > 8)
+        scene.run(2, pointer: CGPoint(x: 1100, y: 400))
+        _ = trail.follow(scene.lead)
+        var extra = 0
+        for _ in 0..<120 {
+            scene.run(1.0 / 120, pointer: CGPoint(x: 1100, y: 400))
+            if trail.follow(scene.lead) != nil { extra += 1 }
+        }
+        #expect(extra == 0)
     }
 
     @Test func friendsKeepSomeDistance() {
