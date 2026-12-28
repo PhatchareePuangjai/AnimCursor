@@ -84,6 +84,12 @@ private struct Hand {
         #expect(hand.behavior.gesture == .sleep)
     }
 
+    @Test func theFirstKeyCounts() {
+        var behavior = Behavior()
+        behavior.update(PointerSample(time: 5, position: .zero, typed: true))
+        #expect(behavior.isTyping)
+    }
+
     @Test func typingEndsSoonAfterTheLastKey() {
         var hand = Hand()
         hand.tick(dx: 5)

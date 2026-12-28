@@ -27,4 +27,19 @@ struct ToyTests {
             #expect(pictures[0] != pictures[1])
         }
     }
+
+    @Test(arguments: Toy.allCases)
+    func eyesMoveWithTheGlance(toy: Toy) throws {
+        let renderer = try ToyRenderer()
+        var pose = Pose(Walker(x: 0, y: 0), shape: toy.shape)
+        pose.yaw = .pi / 2
+        pose.blink = 0
+        for look in Look.allCases {
+            let pictures = try [-1.0, 1].map { side in
+                pose.glance = [side, 0]
+                return try #require(renderer.image(toy, pose, look, side: 160)?.dataProvider?.data as Data?)
+            }
+            #expect(pictures[0] != pictures[1])
+        }
+    }
 }

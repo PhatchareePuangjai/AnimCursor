@@ -132,6 +132,7 @@ public struct Walker: Sendable {
 
     /// The head turns half of the way to the gaze and the eyes do the rest, so the face stays in sight.
     private mutating func attend(to gaze: CGPoint?, dt: Double) {
+        let isNew = attention == 0
         attention += ((gaze == nil ? 0 : 1) - attention) * min(1, dt * 14)
         guard let gaze else {
             if attention < 0.001 { attention = 0 }
@@ -139,7 +140,7 @@ public struct Walker: Sendable {
         }
         let dx = gaze.x - x, up = y - Self.eyeLevel - gaze.y
         let goal = SIMD2(atan2(Self.gazeDepth, dx), atan2(up, hypot(dx, Self.gazeDepth)))
-        aim = attention < 0.2 ? goal : aim + (goal - aim) * min(1, dt * 20)
+        aim = isNew ? goal : aim + (goal - aim) * min(1, dt * 20)
         let look = min(max(0.55 * wrapped(aim.x - yaw), -0.85), 0.85)
         headYaw += (look - headYaw) * min(1, dt * 12)
         headPitch += (min(max(aim.y, -0.25), 0.3) - headPitch) * min(1, dt * 8)

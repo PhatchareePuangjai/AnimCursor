@@ -62,6 +62,8 @@ public struct Behavior: Sendable {
 
     public mutating func update(_ sample: PointerSample) {
         defer { previous = sample }
+        if sample.typed { typedAt = sample.time }
+        isTyping = sample.time - typedAt < timing.typing
         guard let previous else {
             lastActivity = sample.time
             return
@@ -72,8 +74,6 @@ public struct Behavior: Sendable {
             lastActivity = sample.time
         }
         if sample.scrolled { scrolledAt = sample.time }
-        if sample.typed { typedAt = sample.time }
-        isTyping = sample.time - typedAt < timing.typing
         if sample.rightClicked { wavedAt = sample.time }
         if sample.clicked {
             clickedAt = sample.time

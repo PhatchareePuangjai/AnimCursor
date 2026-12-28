@@ -149,7 +149,9 @@ final class Overlay: NSObject {
         // Wakes the slow resting clock at once, so the first movement does not lag.
         watch([.mouseMoved, .leftMouseDragged]) { _ in }
 
-        keys = watchesTyping ? KeyWatch() : nil // A new watch, so keys pressed during a pause do not count.
+        // Start afresh, so that keys pressed before or during a pause do not count.
+        behavior = Self.behavior(sleepAfter)
+        keys = watchesTyping ? KeyWatch() : nil
         lastTick = CACurrentMediaTime()
         let link = view.displayLink(target: self, selector: #selector(tick))
         link.add(to: .main, forMode: .common)

@@ -89,6 +89,21 @@ private func covers(_ walker: Walker, _ point: CGPoint) -> Bool {
         #expect(Pose(scene.lead, shape: .cat).glance == .zero)
     }
 
+    @Test(arguments: [15.0, 30, 60, 120])
+    func eyesGoStraightToAGaze(hz: Double) {
+        let pointer = CGPoint(x: 750, y: 450)
+        var scene = Scene(pointer: pointer)
+        scene.run(4, pointer: pointer)
+        let gaze = CGPoint(x: scene.lead.x, y: scene.lead.y - 400)
+        func look() -> Double {
+            scene.update(pointer: pointer, gaze: gaze, clicked: false, gesture: nil, bounds: screen, dt: 1 / hz)
+            return Pose(scene.lead, shape: .cat).glance.x
+        }
+        let first = look()
+        for _ in 0..<Int(hz * 2) { _ = look() }
+        #expect(first * look() > 0, "the eyes start in the wrong direction")
+    }
+
     /// A caret straight above or below is on neither side. Small steps across the middle must not turn the body around.
     @Test(arguments: [-400.0, 300])
     func gazeOverheadDoesNotShake(height: Double) {

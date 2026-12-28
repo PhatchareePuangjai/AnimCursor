@@ -16,6 +16,8 @@ final class Caret {
     private var place: CGPoint?
     private var isAsking = false
     private var askedAt = -Double.infinity
+    /// The process in front when the place was found. A caret means nothing after a switch to another app.
+    private var app: pid_t?
     /// Goes up when the place is forgotten, so an answer that arrives later is dropped.
     private var round = 0
 
@@ -26,6 +28,11 @@ final class Caret {
         guard !NSApp.isActive else {
             forget()
             return nil
+        }
+        let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        if front != app {
+            app = front
+            forget()
         }
         if !isAsking, now - askedAt >= Self.interval {
             isAsking = true
@@ -83,7 +90,9 @@ final class Caret {
         guard let range = value(of: kAXSelectedTextRangeAttribute, in: element), CFGetTypeID(range) == AXValueGetTypeID(),
               AXValueGetValue(range as! AXValue, .cfRange, &selection) else { return nil }
 
-        let end = selection.location + selection.length
+        // Another app chose these numbers, so they can be anything.
+        let (end, isTooBig) = selection.location.addingReportingOverflow(selection.length)
+        guard selection.location >= 0, selection.length >= 0, !isTooBig, end < .max else { return nil }
         if let rect = bounds(of: CFRange(location: end, length: 0), in: element) { return CGPoint(x: rect.minX, y: rect.midY) }
         // Some apps only know where characters are, so use the edge of the one before or after.
         if end > 0, let rect = bounds(of: CFRange(location: end - 1, length: 1), in: element) { return CGPoint(x: rect.maxX, y: rect.midY) }
