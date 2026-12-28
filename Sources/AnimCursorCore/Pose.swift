@@ -45,7 +45,7 @@ public struct Pose: Sendable {
         low = 0.10 * b.drag + 0.03 * b.knead + 0.25 * b.sleep
         pitch = 0.62 * b.wave + 0.16 * b.knead - 0.05 * b.drag + 0.30 * wash
         nod = [0.09 * b.sleep + 0.03 * b.drag, -0.15 * b.sleep - 0.05 * b.drag]
-        nod += SIMD2(-0.02, -0.08) * wash
+        nod += SIMD2(-0.04, -0.14) * wash
         bank = min(max(-w.turnRate * 0.03, -0.12), 0.12) + 0.07 * b.dizzy * sin(t * 5)
         let breath = mix(0.008 * sin(t * 2.4) * (1 - w.stride), 0.022 * sin(t * 1.6), b.sleep)
         squash = 1 + 0.03 * w.reach + 0.02 * w.stride * cos(step * 2) + breath + 0.018 * b.knead * cos(w.beat * 2)
@@ -64,7 +64,7 @@ public struct Pose: Sendable {
                 0.10 + 0.13 * w.stride * max(0, -sin(a)),
                 side * 0.155
             )
-            if i == 0 { foot = simd_mix(foot, [0.86, 0.52, 0.16], .init(repeating: w.reach)) }
+            if i == 0 { foot = simd_mix(foot, [0.64, 0.46, 0.17], .init(repeating: w.reach)) }
             func ease(_ goal: SIMD3<Double>, _ amount: Double) { foot = simd_mix(foot, goal, .init(repeating: amount)) }
             if isFront {
                 ease([0.80, 0.20, side * 0.10], b.drag)
@@ -80,9 +80,9 @@ public struct Pose: Sendable {
             let dx = foot.x + 0.38, dy = foot.y - 0.10, c = cos(pitch), s = sin(pitch)
             foot.x = dx * c + dy * s - 0.38
             foot.y = -dx * s + dy * c + 0.10 + low
-            if i == 0 { ease([0.30, 0.74 + 0.05 * cos(t * 13), 0.66 + 0.10 * sin(t * 13)], b.wave) }
+            if i == 0 { ease([0.55, 0.70 + 0.04 * cos(t * 13), 0.49 + 0.06 * sin(t * 13)], b.wave) }
             if i == 1 { ease([0.42, 0.32, -0.13], b.wave) }
-            if i == 0 { ease(simd_mix([1.00, 0.64, 0.16], [0.82, 0.98, 0.58], .init(repeating: wipe)), wash) }
+            if i == 0 { ease(simd_mix([0.82, 0.62, 0.16], [0.70, 0.88, 0.52], .init(repeating: wipe)), wash) }
             feet.append(foot)
         }
 

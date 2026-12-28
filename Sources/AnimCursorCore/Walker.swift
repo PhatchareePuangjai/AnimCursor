@@ -74,7 +74,7 @@ public struct Walker: Sendable {
         turn(dx: dx, dy: dy, gesture: gesture, dt: dt)
         // A wash starts after a short rest and comes back now and then.
         let rest = stillFor - 5
-        ease(&blend.wash, gesture == nil && pat == nil && rest > 0 && rest.truncatingRemainder(dividingBy: 14) < 4, 8)
+        ease(&blend.wash, gesture == nil && pat == nil && rest > 0 && rest.truncatingRemainder(dividingBy: 14) < 4, 5)
 
         if let p = pat { pat = p + dt / 0.42 > 1 ? nil : p + dt / 0.42 }
         let sinceBlink = time - nextBlink

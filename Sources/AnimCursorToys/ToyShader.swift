@@ -147,9 +147,36 @@ struct Toy {
 
     float3 hip(int i) const { return float3(i < 2 ? 0.16 : -0.38, 0.36, i % 2 == 0 ? 0.155 : -0.155); }
 
+    /// 0 while a front paw is near the ground, 1 once it is lifted to wash or wave.
+    float raised(int i) const { return i < 2 ? smoothstep(0.30, 0.62, u.feet[i].y) : 0; }
+
+    /// A point along a leg, from the hip (0) to the paw (1). A lifted leg curves at the elbow.
+    float3 legPoint(int i, float t) const {
+        float side = i % 2 == 0 ? 1.0 : -1.0;
+        // A lifted arm starts higher on the chest, which keeps it short.
+        float3 shoulder = hip(i) + float3(0.14, 0.14, 0.05 * side) * raised(i);
+        float3 bend = float3(0.05, -0.08, 0.03 * side) * raised(i);
+        return mix(shoulder, u.feet[i].xyz, t) + bend * 2 * t * (1 - t);
+    }
+
+    /// A straight leg needs only one piece.
+    int legPieces(int i) const { return raised(i) > 0 ? 5 : 1; }
+
+    float legDistance(float3 p, int i) const {
+        int n = legPieces(i);
+        float d = 1e3;
+        for (int k = 0; k < n; k++) {
+            float a = float(k) / n, b = float(k + 1) / n;
+            d = min(d, rod(p, legPoint(i, a), legPoint(i, b), mix(0.115, 0.10, a), mix(0.115, 0.10, b)));
+        }
+        // A lifted paw is rounder than the arm, so it reads as a hand.
+        float r = raised(i);
+        return r > 0 ? melt(d, length(p - u.feet[i].xyz) - mix(0.10, 0.128, r), 0.05) : d;
+    }
+
     float torsoDistance(float3 p) const {
         float d = ellipsoid(p - float3(-0.12, 0.44, 0), float3(0.47, 0.29, 0.29));
-        for (int i = 0; i < 4; i++) d = melt(d, rod(p, hip(i), u.feet[i].xyz, 0.115, 0.10), 0.07);
+        for (int i = 0; i < 4; i++) d = melt(d, legDistance(p, i), 0.07);
         return d;
     }
 
@@ -290,9 +317,12 @@ struct Toy {
         Leg found = { 0, 0, 0, p };
         float best = 1e3;
         for (int i = 0; i < 4; i++) {
-            float3 d = u.feet[i].xyz - hip(i), q = p - hip(i);
-            float h = saturate(dot(q, d) / dot(d, d)), r = length(q - d * h);
-            if (r < best) { best = r; found = { 0, h, i, q - d * h + float3(i * 2.3, -h * 0.34, 0) }; }
+            int n = legPieces(i);
+            for (int k = 0; k < n; k++) {
+                float3 a = legPoint(i, float(k) / n), d = legPoint(i, float(k + 1) / n) - a, q = p - a;
+                float h = saturate(dot(q, d) / dot(d, d)), r = length(q - d * h), along = (k + h) / n;
+                if (r < best) { best = r; found = { 0, along, i, q - d * h + float3(i * 2.3, -along * 0.34, 0) }; }
+            }
         }
         found.amount = smoothstep(0.02, 0.16, found.along) * smoothstep(0.19, 0.13, best);
         return found;
@@ -312,7 +342,7 @@ struct Toy {
     /// A pink pad that shows on a lifted front paw, so the paw stands out on pale fur.
     float3 pawPad(float3 c, float3 p) const {
         float3 toe = u.feet[0].xyz;
-        float pad = smoothstep(0.085, 0.060, length(p - toe - float3(0.06, 0.05, 0.03)));
+        float pad = smoothstep(0.095, 0.070, length(p - toe - float3(0.08, 0.06, 0.04)));
         return mix(c, float3(1, 0.66, 0.70), pad * smoothstep(0.40, 0.55, toe.y));
     }
 
