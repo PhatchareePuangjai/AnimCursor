@@ -2,7 +2,7 @@
 
 Turn your Mac's pointer into a small animated friend. It walks where you point, waves when you right-click and naps when you stop.
 
-![Mochi, Snow, Anya, Biscuit, Puff and Twinkle in both looks](docs/characters.png)
+![Mochi, Snow, Anya, Biscuit, Mali, Puff and Twinkle in both looks](docs/characters.png)
 
 - **Really 3D.** Characters turn, look around and walk toward you or away from you.
 - **Two looks.** Choose Soft toy or Cartoon.
@@ -49,7 +49,7 @@ By default, the character replaces the pointer, and a dot marks the exact point 
 
 ## The characters
 
-Mochi, Biscuit the dog, Puff the cloud and Twinkle the star are made up. Snow and Anya are real cats.
+Mochi, Biscuit the dog, Puff the cloud and Twinkle the star are made up. Snow and Anya are real cats. Mali is a Khao Manee, a white Thai cat with one blue eye and one amber eye.
 
 ## Use your own character
 
