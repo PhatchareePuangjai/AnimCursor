@@ -55,7 +55,7 @@ To make the characters notice your typing, open **Settings > General** and turn 
 - AnimCursor only counts key presses. It never sees which keys. Counting needs no permission.
 - To look at the text cursor, AnimCursor needs Accessibility access. It uses that access only to find where the text cursor is, and never reads your text.
 - Without that access, or in an app that does not report its text cursor, the characters look at the pointer.
-- Characters made from your own art wake up and turn to that side, but their eyes are part of the picture and do not move.
+- Characters made from your own art wake up, and turn to that side if the art can turn. Their eyes are part of the picture and do not move.
 
 ## The characters
 

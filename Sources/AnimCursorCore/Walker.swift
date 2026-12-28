@@ -46,6 +46,7 @@ public struct Walker: Sendable {
     var swatIn: Double?
     private var pat: Double?
     private var stillFor = 0.0
+    private var hadGaze = false
     private var nextBlink: Double
 
     public init(x: Double, y: Double, rope: Double = 92) {
@@ -132,7 +133,8 @@ public struct Walker: Sendable {
 
     /// The head turns half of the way to the gaze and the eyes do the rest, so the face stays in sight.
     private mutating func attend(to gaze: CGPoint?, dt: Double) {
-        let isNew = attention == 0
+        let isNew = !hadGaze
+        hadGaze = gaze != nil
         attention += ((gaze == nil ? 0 : 1) - attention) * min(1, dt * 14)
         guard let gaze else {
             if attention < 0.001 { attention = 0 }

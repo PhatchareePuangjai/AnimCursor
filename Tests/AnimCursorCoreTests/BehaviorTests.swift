@@ -90,6 +90,15 @@ private struct Hand {
         #expect(behavior.isTyping)
     }
 
+    @Test func forgetsTypingWhenAsked() {
+        var hand = Hand()
+        hand.tick(key: true)
+        hand.behavior.forgetTyping()
+        #expect(!hand.behavior.isTyping)
+        hand.tick()
+        #expect(!hand.behavior.isTyping)
+    }
+
     @Test func typingEndsSoonAfterTheLastKey() {
         var hand = Hand()
         hand.tick(dx: 5)

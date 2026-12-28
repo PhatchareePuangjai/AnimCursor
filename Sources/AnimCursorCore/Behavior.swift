@@ -83,6 +83,11 @@ public struct Behavior: Sendable {
         gesture = read(sample)
     }
 
+    public mutating func forgetTyping() {
+        typedAt = -.infinity
+        isTyping = false
+    }
+
     private func read(_ sample: PointerSample) -> Mood? {
         let sinceClick = sample.time - clickedAt
         let pulled = hypot(sample.position.x - clickPosition.x, sample.position.y - clickPosition.y) > 6

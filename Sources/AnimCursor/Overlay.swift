@@ -22,7 +22,7 @@ final class Overlay: NSObject {
 
     var style: Style { didSet { applyStyle(old: oldValue) } }
     var sleepAfter: Double { didSet { behavior = Self.behavior(sleepAfter) } }
-    var watchesTyping: Bool { didSet { keys = watchesTyping ? KeyWatch() : nil } }
+    var watchesTyping: Bool { didSet { resetTyping() } }
 
     private let renderer: ToyRenderer
     private let pointer: SystemPointer
@@ -149,9 +149,7 @@ final class Overlay: NSObject {
         // Wakes the slow resting clock at once, so the first movement does not lag.
         watch([.mouseMoved, .leftMouseDragged]) { _ in }
 
-        // Start afresh, so that keys pressed before or during a pause do not count.
-        behavior = Self.behavior(sleepAfter)
-        keys = watchesTyping ? KeyWatch() : nil
+        resetTyping()
         lastTick = CACurrentMediaTime()
         let link = view.displayLink(target: self, selector: #selector(tick))
         link.add(to: .main, forMode: .common)
@@ -167,6 +165,13 @@ final class Overlay: NSObject {
         caret.forget()
         panel.orderOut(nil)
         pointer.show()
+    }
+
+    /// Keys pressed while the option was off or the app was paused do not count.
+    private func resetTyping() {
+        keys = watchesTyping ? KeyWatch() : nil
+        behavior.forgetTyping()
+        caret.forget()
     }
 
     /// Mouse events need no permission. A global monitor misses this app's own windows, so add both kinds.
