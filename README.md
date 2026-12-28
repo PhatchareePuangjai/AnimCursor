@@ -83,6 +83,8 @@ If AnimCursor quits or crashes, macOS shows your pointer again.
 
 Run the tests with `swift test`. After you change a character, run `swift run animcursor-art moods moods.png` to see it in every mood, and `swift run animcursor-art all` to update the pictures.
 
+If you work with an AI coding agent, point it to [llms.txt](llms.txt). It covers development and custom characters.
+
 Send only art that you made or that you may share under CC0.
 
 ## License
