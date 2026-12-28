@@ -24,7 +24,7 @@ struct ToyUniforms {
     float4 view;     // half width in body units, size of a pixel, pupils sideways, pupils up
 };
 
-enum Character { mochi, snow, anya, biscuit, mali, puff, twinkle };
+enum Character { mochi, snow, anya, biscuit, moji, puff, twinkle };
 enum Part { head = 1, torso = 2, tail = 3, collar = 4 };
 
 // MARK: Shapes
@@ -526,7 +526,7 @@ struct Toy {
     }
 
     /// A Khao Manee: all white, with one blue eye and one amber eye.
-    Paint paintMali(float3 p, int part) const {
+    Paint paintMoji(float3 p, int part) const {
         const float3 snow = float3(1, 0.995, 0.985), pink = float3(1, 0.68, 0.72), ink = float3(0.20, 0.15, 0.18);
         Paint paint = { snow, 0 };
         thread float3 &c = paint.color;
@@ -558,7 +558,7 @@ struct Toy {
     Paint paintCollar(float3 p) const {
         float2 d = collarDistance(p);
         if (d.x < d.y) {
-            return { character() == snow ? float3(0.10, 0.21, 0.20) : character() == anya ? float3(0.97, 0.46, 0.56) : character() == mali ? float3(0.88, 0.17, 0.22) : float3(0.30, 0.60, 0.80), 0 };
+            return { character() == snow ? float3(0.10, 0.21, 0.20) : character() == anya ? float3(0.97, 0.46, 0.56) : character() == moji ? float3(0.88, 0.17, 0.22) : float3(0.30, 0.60, 0.80), 0 };
         }
         float3 b = p - charmPosition();
         if (character() == snow) return { mix(float3(0.50, 0.66, 0.80), float3(0.12, 0.16, 0.22), spot(b.zy - float2(-0.030, 0.012), 0.011)), 0.9 };
@@ -573,7 +573,7 @@ struct Toy {
         case snow: return paintSnow(p, part);
         case anya: return paintAnya(p, part);
         case biscuit: return paintBiscuit(p, part);
-        case mali: return paintMali(p, part);
+        case moji: return paintMoji(p, part);
         default: return paintFloater(p, part);
         }
     }
@@ -584,7 +584,7 @@ struct Toy {
         case anya: return float3(0.44, 0.30, 0.25); // Lighter than the coat, or it would vanish.
         case biscuit: return float3(0.31, 0.20, 0.16);
         case puff: return float3(0.35, 0.43, 0.61);
-        case mali: return float3(0.40, 0.34, 0.42);
+        case moji: return float3(0.40, 0.34, 0.42);
         case twinkle: return float3(0.54, 0.34, 0.16);
         default: return float3(0.35, 0.24, 0.23);
         }
