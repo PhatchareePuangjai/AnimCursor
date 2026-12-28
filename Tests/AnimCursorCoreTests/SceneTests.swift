@@ -12,7 +12,8 @@ private extension Scene {
 
 /// Whether the drawn body sits on top of a point. A little smaller than the area the walker keeps clear.
 private func covers(_ walker: Walker, _ point: CGPoint) -> Bool {
-    hypot((point.x - walker.x) / 60, (point.y - (walker.y - 58)) / 66) < 1
+    let dx = Double(point.x) - walker.x, dy = Double(point.y) - (walker.y - 58)
+    return hypot(dx / 60, dy / 66) < 1
 }
 
 @Suite struct SceneTests {
