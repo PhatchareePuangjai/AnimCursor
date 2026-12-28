@@ -2,18 +2,17 @@
 
 > AnimCursor is a macOS 14+ menu bar app in Swift. It draws a small animated character that follows the mouse pointer. Built-in characters are 3D shapes in one Metal shader. Users can add their own characters as a PNG, a GIF or a folder of sprites.
 
-This file has two parts. Read "Develop AnimCursor" to change the app. Read "Make a custom character without code" to make a character for a user. Read "Add a built-in character" only if the character must ship inside the app.
+Read the part that you need. "Develop AnimCursor" is for changes to the app. "Make a custom character without code" is for a user's own character. "Add a built-in character" is only for a character that must ship inside the app.
 
-Run every command from the root of a clone. Keep scratch files in `.build/`, which git ignores.
+If you have no clone, run `git clone https://github.com/noomz/AnimCursor.git` first. Run every command below from the root of the clone. Keep scratch files in `.build/`, which git ignores.
 
 ## Develop AnimCursor
 
 ### Commands
 
-You need macOS 14 or later and Xcode 16 or later. Sparkle is the only package dependency.
+You need macOS 14 or later and Xcode 16 or later. Sparkle is the only package dependency. The app and `animcursor-art` need a Mac with Metal, even for sprite characters.
 
 ```sh
-git clone https://github.com/noomz/AnimCursor.git && cd AnimCursor
 swift test                                          # all tests
 scripts/build-app.sh                                # writes build/AnimCursor.app, ad-hoc signed
 open build/AnimCursor.app                           # no Dock icon, look in the menu bar
@@ -21,7 +20,9 @@ swift run animcursor-art moods .build/moods.png     # every built-in character i
 swift run animcursor-art all                        # rewrites the icon, docs/characters.png and Examples/Snowy.animcursor
 ```
 
-CI runs `swift test` and `scripts/build-app.sh` on macOS 15. A local build includes the update check, because `Support/sparkle-public-key.txt` is in the repository.
+By default the app hides the system pointer and shows a dot at the click point. To keep the pointer while you test, choose **Settings > General > Walks beside the pointer**.
+
+CI runs `swift test` and `scripts/build-app.sh` on macOS 15.
 
 ### Modules
 
@@ -37,7 +38,7 @@ CI runs `swift test` and `scripts/build-app.sh` on macOS 15. A local build inclu
 1. `Overlay.tick` reads the pointer and builds a `PointerSample`.
 2. `Behavior.update` sets `Behavior.gesture`. The first match wins: drag, dizzy, wave, press, scroll, sleep. Otherwise it is `nil`. It is never `idle` or `walk`.
 3. `Scene.update` moves each `Walker` (the lead and the optional friend) and the yarn.
-4. `Overlay.mood(of:isLead:)` picks the `Mood` to show. A pat shows `press`. Otherwise the gesture wins. With no gesture, a speed above 12 desk units per second is `walk`, and anything slower is `idle`.
+4. `Overlay.mood(of:isLead:)` picks the `Mood` to show. A pat shows `press`, even during a drag. Otherwise the gesture wins, with three exceptions: `press` itself, `sleep` while there is yarn, and `drag` for the friend. If no gesture applies, a speed above 12 desk units per second is `walk`, and anything slower is `idle`.
 5. A `Performer` draws. `ToyPerformer` turns the `Walker` into a `Pose` and renders it to a `CAMetalLayer`. `SpritePerformer` picks a cell from a `SpriteSheet`, adds a `Flourish`, and moves a `CALayer`.
 
 ### Coordinates
@@ -48,21 +49,18 @@ CI runs `swift test` and `scripts/build-app.sh` on macOS 15. A local build inclu
 - `yaw` is in radians. 0 faces right. A quarter turn (`.pi / 2`) faces the viewer. Half a turn faces left.
 - `Pose` uses body units: x forward, y up, z to the character's left. A cat is about 1.5 tall.
 
-### What the tests enforce
+### What the tests check
 
-- No character covers the click point, except while it drags. Characters stay on the screen.
-- Everyone stops moving after the pointer stops.
-- A character that reverses turns past the viewer, not away.
-- Motion is about the same at 60 Hz and 120 Hz.
-- A character does not follow the pointer during `sleep`, `wave` and `dizzy`.
-- Every built-in character draws in both looks, and the two looks differ. It must not touch the top, left or right edge of its box. These tests are skipped on a machine without Metal.
-- Bad `pack.json` files fail with a useful message.
+- Movement: characters settle, stay off the click point and on the screen, and face the viewer while they reverse. They stay in place during `sleep`, `wave` and `dizzy`.
+- Built-in characters: each one draws at rest and in `wave`, `drag` and `sleep`, in both looks. In a 160 × 160 picture it needs more than 1500 opaque pixels and must not touch the top, left or right edge. These tests are skipped without Metal.
+- Packs: bad `pack.json` files fail with a useful message. The files in `Examples` exist. No test decodes a sprite image.
 
 The shader is a string that Metal compiles at run time. `swift build` does not find shader errors. `swift test` does, on a machine with Metal.
 
 ### Rules
 
-- Do not add a feature that needs Accessibility or Screen Recording access. The app uses mouse event monitors only, which need no permission. Do not monitor the keyboard.
+- The app must work fully without Accessibility or Screen Recording access. A feature that needs a permission must be optional and off by default.
+- Never read which keys are pressed, or any text.
 - Do not add tracking, accounts or network use. The Sparkle update check is the only network use.
 - Keep private API inside `SystemPointer.swift`. macOS has no public way to hide the pointer while another app is in front. The file looks up `CGSMainConnectionID`, `CGSSetConnectionProperty` and `CGCursorIsVisible` with `dlsym`, and sets `SetsCursorInBackground`. If a symbol is missing, `isSupported` is false and the character walks beside the pointer. Keep that fallback.
 - Add only art that you made or that you may share under CC0. Code is under the MIT License.
@@ -75,7 +73,7 @@ The shader is a string that Metal compiles at run time. `swift build` does not f
 3. Run `swift test`.
 4. If a built-in character changed, run `swift run animcursor-art all` and commit the pictures. Poses start at a random time, so the files can change even when the design did not.
 
-This sheet does not show sprite packs or movement on the screen. For those, build and open the app.
+This picture does not show sprite packs or movement. For those, build and open the app.
 
 ## Make a custom character without code
 
@@ -84,10 +82,10 @@ This sheet does not show sprite packs or movement on the screen. For those, buil
 | The user has | Do this | Result |
 |---|---|---|
 | One PNG | Drop it on **Settings > Characters** | The app adds all motion. The picture never mirrors. |
-| A GIF or animated PNG | Drop it on **Settings > Characters** | It plays in every mood. The app adds motion in every mood except idle. |
+| A GIF (`.gif`) or animated PNG (`.png`) | Drop it on **Settings > Characters** | It plays in every mood. The app adds motion in every mood except idle. |
 | Several drawings, or art that must turn | Make a `.animcursor` folder | You control each mood and each direction. |
 
-For a single image, the app takes the name from the file name. It refuses other file types, such as JPEG, when they are dropped directly.
+For a single image, the app takes the name from the file name. It refuses other extensions, such as `.jpg` and `.apng`. Rename an `.apng` file to `.png`.
 
 ### Make the folder
 
@@ -99,8 +97,6 @@ cat > .build/check/Dot.animcursor/pack.json <<'EOF'
 {
   "format": 1,
   "name": "Dot",
-  "author": "Your name",
-  "license": "CC0-1.0",
   "animations": {
     "idle": { "file": "idle.png", "frames": 4, "columns": 4, "directions": 4, "fps": 6 }
   }
@@ -141,8 +137,8 @@ Open the PNG and look at it before you continue.
 |---|---|---|---|
 | `format` | integer | Yes | Must be `1`. |
 | `name` | string | Yes | The name in the menu. |
-| `author`, `license` | string | No | Credit and terms. The app does not show them. |
-| `flips` | boolean | No | Default `false`. If `true`, art with one direction hops and mirrors when it walks left. Draw it facing right. |
+| `author`, `license` | string | No | Credit and terms. Add them only if the user gives them. The app does not show them. |
+| `flips` | boolean | No | Default `false`. If `true`, art with one direction hops and mirrors when it turns to the other side. Draw it facing right. Art with 4 or 8 directions ignores this field. |
 | `animations` | object | Yes | Keys are moods. `idle` is required. |
 
 Each animation has these fields:
@@ -150,48 +146,54 @@ Each animation has these fields:
 | Field | Type | Range | Default |
 |---|---|---|---|
 | `file` | string | A file name in the folder, with no `/` | Required |
-| `frames` | integer | 1 to 1000 | None. Set it only for a sprite sheet. It counts one direction. |
+| `frames` | integer | 1 to 1000 | None. Set it only for a sheet. It counts one direction. |
 | `columns` | integer | 1 to 1000 | The value of `frames` |
 | `directions` | integer | 1, 4 or 8 | 1. The values 4 and 8 need `frames`. |
-| `fps` | number | 1 to 120 | 24 for a sheet. The file's own speed for a GIF or animated PNG. |
+| `fps` | number | 1 to 120 | 24 for a sheet. The average speed of the file for a GIF or animated PNG. |
 
-The app ignores unknown fields, so check your spelling. If you set `frames` on a GIF, the app reads only its first image, as a sheet.
+The app ignores unknown fields, so check your spelling. `frames` decides how the app reads the file:
+
+- With `frames`, the app reads the first image in the file as a sheet. Each side can be up to 16384 pixels.
+- Without `frames`, the app plays the file as a still image, GIF or animated PNG. It can have up to 300 frames. The app ignores `columns`, and shrinks frames that are longer than 512 pixels on a side. It plays all frames at one constant speed, so set `fps` if the delays differ.
 
 ### Moods
+
+This table gives the trigger of each mood. If two apply, see steps 2 and 4 of "What happens in each frame".
 
 | Mood | When it plays |
 |---|---|
 | `idle` | The character stands still. |
 | `walk` | It follows the pointer. The playback speed follows the walking speed, from 0.7 to 2 times. |
-| `press` | A click, or a pat at the yarn. It plays once from the first frame, for about 0.42 seconds. |
+| `press` | For about 0.42 seconds after a click, or during a pat at the yarn. It plays once and holds its last frame. Fit the action in that time, for example 8 frames at 24 fps. Fast repeated clicks do not restart it. |
 | `wave` | For 1.9 seconds after a right-click. |
-| `drag` | The button is held for 0.42 seconds, or pulled more than 6 points. |
+| `drag` | The main button is down, and was held for 0.42 seconds or pulled more than 6 points. |
 | `scroll` | Until 0.6 seconds after the last scroll. |
 | `sleep` | No activity for 30 seconds. The user can change this time. |
-| `dizzy` | For 2.6 seconds after quick side-to-side shaking. |
+| `dizzy` | For 2.6 seconds after 6 left-right reversals within one second, with the main button up. Each stroke must be longer than 50 points. |
 
-A mood that you leave out plays `idle`, and the app adds motion. The app also adds motion to a mood that you draw with only one frame. A drawn mood with two or more frames gets no added motion. Every mood except `press` loops.
+A mood that you leave out plays `idle`, and the app adds motion. The app also adds motion to a mood that you draw with only one frame. A drawn mood with two or more frames gets none, but the app still moves and turns the character, and draws Zs for `sleep` and stars for `dizzy`. Every mood except `press` loops.
 
 ### Sheet layout
 
 - A sheet is a grid of equal cells. Read it left to right, then top to bottom.
 - Cells = `frames` × `directions`. Columns = the smaller of `columns` and cells. Rows = cells ÷ columns, rounded up.
 - The image width must divide evenly by columns. The height must divide evenly by rows.
-- Each side of a sheet can be up to 16384 pixels. A GIF or animated PNG can have up to 300 frames.
 - Put all frames of the first direction first, then all frames of the next one.
 - With 8 directions, the order is right, front right, toward the viewer, front left, left, back left, away, back right.
 - With 4 directions, the order is right, toward the viewer, left, away.
 
 ### Drawing rules
 
-- Use a transparent background. Stand the character on the bottom edge of the cell, in the middle.
+- Use a transparent background. Stand the character on the bottom edge of the cell, in the middle. Keep the feet in the same place in every frame.
+- Leave a few transparent pixels between the drawings in a sheet. Otherwise frames bleed into each other.
+- Make the last frame lead into the first in every mood except `press`.
 - The app scales the longer side of the cell to 118 desk units. Use the same cell shape, and the same character size inside it, for every mood.
 - Use cells of 256 pixels or more. At the largest size setting on a 2x display, a cell covers 472 pixels.
-- A still image, GIF or animated PNG without `frames` is reduced to 512 pixels on its longer side. A sheet is not reduced.
+- Keep sheets compact. The app decodes every animation up front, at about width × height × 4 bytes each.
 
-### Check a pack from the command line
+### Check a pack
 
-The app has no check command. This script compiles the app's own `Pack` and `SpriteSheet` code, so it applies the same checks as the app does when you add a character.
+This script checks `pack.json` and loads the images with the app's own code. Set `pack` to the folder that you made.
 
 ```sh
 mkdir -p .build/check
@@ -214,60 +216,58 @@ EOF
 swiftc -emit-library -static -emit-module -parse-as-library -module-name AnimCursorCore Sources/AnimCursorCore/*.swift \
   -emit-module-path .build/check/AnimCursorCore.swiftmodule -o .build/check/libAnimCursorCore.a
 swiftc -I .build/check -L .build/check -lAnimCursorCore Sources/AnimCursor/SpriteSheet.swift .build/check/main.swift -o .build/check/check-pack
-.build/check/check-pack .build/check/Dot.animcursor
+pack=.build/check/Dot.animcursor
+.build/check/check-pack "$pack"
 ```
 
 A good pack prints one line for each mood, then `OK`, and exits with 0. A bad pack prints `FAILED` with the first error and exits with 1.
 
-The check cannot see the drawing. It does not find swapped directions, an opaque background, a wrong `frames` count that still divides evenly, or different cell shapes. Compare the printed grid and cell size with your plan, and look at each sheet.
+`OK` does not prove that the drawing is right. The check does not find swapped directions, an opaque background, a wrong `frames` count that still divides evenly, or different cell shapes. A damaged frame in a GIF or animated PNG loads as a blank cell. Compare the printed grid and cell size with your plan, and look at each image.
 
-The test `examplePacksAreValid` is weaker. It reads only `Examples/*.animcursor`. It checks `pack.json` and that each file exists. It does not decode images or check the grid.
+Most errors name the field or file to fix. These need more explanation:
 
-### Errors
+- `it is not valid JSON`: a syntax error, or a fraction in an integer field, such as `"frames": 4.5`.
+- `does not divide into <c> columns and <r> rows`: `frames`, `columns`, `directions` or the image size is wrong.
+- `could not be decoded`: the image is damaged, or too large for the memory.
 
-`<mood>` is the key in `animations`. The app reports one error at a time.
+### Check the character on the screen
 
-| Message | Cause |
-|---|---|
-| `<folder> has no pack.json.` | The file is missing or cannot be read. |
-| `pack.json could not be read: "<field>" is missing.` | A required field is missing. |
-| `pack.json could not be read: "<path>" has the wrong type.` | For example, `"frames": "4"`. |
-| `pack.json could not be read: it is not valid JSON.` | A syntax error, or a fraction such as `"frames": 4.5`. |
-| `This character uses format <n>. This version of AnimCursor reads format 1.` | `format` is not 1. |
-| `"<key>" is not an animation name. Use one of: idle, walk, press, wave, drag, scroll, sleep, dizzy.` | Unknown mood. |
-| `The character needs an "idle" animation.` | No `idle`. |
-| `<mood>: "file" must be the name of an image inside the character folder.` | Empty, `.`, `..`, or contains `/`. |
-| `<mood>: "frames" must be between 1 and 1000.` | Out of range. `columns` has the same message. |
-| `<mood>: "directions" must be 1, 4 or 8.` | Another number. |
-| `<mood>: "directions" needs a sprite sheet with "frames".` | 4 or 8 directions without `frames`. |
-| `<mood>: "fps" must be between 1 and 120.` | Out of range. |
-| `<file> is missing or is not an image.` | Wrong file name or not an image. |
-| `<file> is <w> × <h> pixels. The limit is 16384 on each side.` | The sheet is too large. |
-| `<file> is <w> × <h> pixels, which does not divide into <c> columns and <r> rows.` | Wrong `frames`, `columns`, `directions` or image size. |
-| `<file> has <n> frames. The limit is 300.` | The GIF or animated PNG is too long. |
-| `<file> could not be decoded.` | The image is damaged. |
+A pack is not verified until you see it move in the app.
+
+1. Build and open the app. Add the pack as described below.
+2. Move the pointer so that the character walks in every direction that you drew.
+3. Trigger each mood that you drew.
+4. Look for an opaque background, blank or clipped frames, feet that slide or float, wrong directions, and a jump where a loop restarts.
+5. Fix the pack, add it again, and repeat.
+
+If you cannot see the screen, tell the user that this check is still open and give them these steps.
 
 ### Install and share
 
-Ask the user to drop the folder on **Settings > Characters**. The app copies it to `~/Library/Application Support/AnimCursor/Characters` and selects it. To update it, drop a folder with the same name again. The app moves the old copy to the Trash. To share it, compress the folder to a `.zip` file.
+Copy the finished folder out of `.build/`, which Finder hides. Ask the user to drop it on **Settings > Characters**. The app copies it to `~/Library/Application Support/AnimCursor/Characters` and selects it.
+
+To update it, drop a folder with the same folder name again. The app moves the old copy to the Trash. The `name` field does not matter for this.
+
+To share it, compress the folder to a `.zip` file. The other person must unzip it before they add it.
 
 ## Add a built-in character
 
-This needs Swift and Metal. The example adds `pixel`. Do the steps in order.
+This needs Swift and Metal. The example adds `pepper`. Do the steps in order.
 
 1. In `Sources/AnimCursorToys/Toy.swift`, add the case to `Toy`. Put a cat or a dog before `puff`. Put a floating character after `puff`. The name in the menu is the raw value, capitalized.
 2. In the same file, return its body plan from `Toy.shape`: `.cat`, `.dog`, `.cloud` or `.star`.
 3. In `Sources/AnimCursorToys/ToyShader.swift`, add the same name to `enum Character` at the same position. The renderer sends the position in `Toy.allCases`. A different order draws the wrong character, and no compiler error warns you.
 4. Check `floats()` in the shader. It is `character() >= puff`, so the position in the list decides who floats.
 5. Set the geometry in the shader. The shader tests the character, not the Swift `Shape`:
-   - `skull()`, `ears()` and `headDistance()` give a dog head only to `biscuit`. Everyone else with legs gets a cat head. `earScale()` sets the ear size.
+   - A cat needs no change. `earScale()` sets the size of cat ears.
+   - For a dog, extend the `biscuit` checks in `skull()`, `ears()` and `headDistance()`. Otherwise it gets a cat head.
+   - For a cloud, extend the `puff` checks in `toHead()` and `parts()`. Otherwise it is a star.
    - `collarDistance()` gives a collar to everyone with legs except `mochi`. `paintCollar()` sets its color.
-   - `toHead()` and `parts()` draw `puff` as a cloud and every other floating character as a star.
-6. Write `paintPixel(float3 p, int part)` and add its case to the `switch` in `paint()`. Without a case, the character gets `paintFloater`. Handle `torso`, `tail` and the head. Use `isCartoon()` for simpler cartoon markings.
+6. Write `Paint paintPepper(float3 p, int part) const`. Add `case pepper: return paintPepper(p, part);` to the `switch` in `paint()`. Without a case, the character gets `paintFloater`. For a cat or a dog, handle `torso`, `tail` and `head`. For a floating character, `head` is the body, `torso` is the hands, and there is no tail. Use `isCartoon()` for simpler cartoon markings.
 7. Add its line color to `outlineColor()`. For very dark fur, also raise the rim light in `draw()`, as `anya` does.
 8. Only for a new body plan: add a case to `Shape` in `Sources/AnimCursorCore/Pose.swift` and handle it in `Pose.init`. Fill `feet` with exactly 4 points and `tail` with exactly 10, because the shader expects that layout.
 9. Verify as in "Verify a visual change". The tests do not notice a character with the wrong paint or the wrong head, so look at the picture.
-10. Run `swift run animcursor-art all`. Update the character list and the picture's alt text in `README.md`.
+10. Update the character list and the picture's alt text in `README.md`.
 
 The menu, the settings, the tests and the art tool read `Toy.allCases`. They need no change.
 
@@ -276,15 +276,4 @@ The menu, the settings, the tests and the art tool read `Toy.allCases`. They nee
 - [README](https://github.com/noomz/AnimCursor/blob/main/README.md): Installation, features and known limits.
 - [Make a character](https://github.com/noomz/AnimCursor/blob/main/docs/CHARACTERS.md): The pack format, written for people.
 - [Release AnimCursor](https://github.com/noomz/AnimCursor/blob/main/docs/RELEASING.md): Signing, notarization and updates. For maintainers.
-
-## Source
-
-- [Pack.swift](https://github.com/noomz/AnimCursor/blob/main/Sources/AnimCursorCore/Pack.swift): `pack.json` types and checks.
-- [SpriteSheet.swift](https://github.com/noomz/AnimCursor/blob/main/Sources/AnimCursor/SpriteSheet.swift): Image checks, grid layout and direction order.
-- [Cast.swift](https://github.com/noomz/AnimCursor/blob/main/Sources/AnimCursor/Cast.swift): How toys and sprites are drawn on the screen.
-- [Overlay.swift](https://github.com/noomz/AnimCursor/blob/main/Sources/AnimCursor/Overlay.swift): The window, the frame loop and the mood choice.
-- [Behavior.swift](https://github.com/noomz/AnimCursor/blob/main/Sources/AnimCursorCore/Behavior.swift): Moods, gestures and their timing.
-- [Walker.swift](https://github.com/noomz/AnimCursor/blob/main/Sources/AnimCursorCore/Walker.swift): Movement and the rules for where a character may stand.
-- [Toy.swift](https://github.com/noomz/AnimCursor/blob/main/Sources/AnimCursorToys/Toy.swift): The list of built-in characters.
-- [ToyShader.swift](https://github.com/noomz/AnimCursor/blob/main/Sources/AnimCursorToys/ToyShader.swift): Shapes and coats.
 - [Snowy.animcursor](https://github.com/noomz/AnimCursor/tree/main/Examples/Snowy.animcursor): A complete pack with eight directions.
