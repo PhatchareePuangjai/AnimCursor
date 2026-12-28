@@ -18,6 +18,13 @@ UNIVERSAL=1 scripts/build-app.sh
 
 rm -rf "$out" build/dmg
 mkdir -p "$out" build/dmg
+
+# The app gets its own ticket, so the first launch works offline once it leaves the disk image.
+ditto -c -k --keepParent build/AnimCursor.app build/AnimCursor.zip
+xcrun notarytool submit build/AnimCursor.zip --keychain-profile "$profile" --wait
+xcrun stapler staple build/AnimCursor.app
+rm build/AnimCursor.zip
+
 ditto build/AnimCursor.app build/dmg/AnimCursor.app
 ln -s /Applications build/dmg/Applications
 hdiutil create -volname AnimCursor -srcfolder build/dmg -format UDZO -ov "$dmg"

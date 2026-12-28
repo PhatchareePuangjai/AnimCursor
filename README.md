@@ -15,7 +15,14 @@ AnimCursor needs macOS 14 or later. It does not need Accessibility or Screen Rec
 
 ## Install
 
-There is no download yet. The first release will be signed and notarized. Until then, build the app from source. You need Xcode 16 or later.
+1. Download the `.dmg` file from the [latest release](https://github.com/noomz/AnimCursor/releases/latest).
+2. Open it, then drag AnimCursor to Applications.
+
+The app is signed and notarized by Apple. It has no Dock icon. Look for the pointer icon in the menu bar.
+
+### Build from source
+
+You need Xcode 16 or later.
 
 ```sh
 git clone https://github.com/noomz/AnimCursor.git
@@ -23,8 +30,6 @@ cd AnimCursor
 scripts/build-app.sh
 open build/AnimCursor.app
 ```
-
-The app has no Dock icon. Look for the pointer icon in the menu bar.
 
 ## What they do
 

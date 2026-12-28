@@ -5,9 +5,9 @@ For maintainers. You need a Developer ID Application certificate.
 ## Set up once
 
 1. Build the app one time, so that Sparkle's tools are downloaded: `scripts/build-app.sh`.
-2. Create the update key: `.build/artifacts/sparkle/Sparkle/bin/generate_keys`. The private key stays in your login keychain. Back it up. If you lose it, installed copies can't trust later updates signed with a new key alone.
+2. Create the update key, or print the one you already have: `.build/artifacts/sparkle/Sparkle/bin/generate_keys`. The private key stays in your login keychain. Back it up. If you lose it, installed copies can't trust later updates signed with a new key alone.
 3. Save the public key that the tool prints in `Support/sparkle-public-key.txt`, then commit the file.
-4. Store your notary credentials: `xcrun notarytool store-credentials AnimCursor`.
+4. Store your notary credentials: `xcrun notarytool store-credentials AnimCursor`. To use a profile with another name, set `NOTARY_PROFILE`.
 
 ## For each release
 
