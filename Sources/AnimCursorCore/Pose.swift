@@ -81,18 +81,18 @@ public struct Pose: Sendable {
             foot.x = dx * c + dy * s - 0.38
             foot.y = -dx * s + dy * c + 0.10 + low
             if i == 0 { ease([0.55, 0.70 + 0.04 * cos(t * 13), 0.49 + 0.06 * sin(t * 13)], b.wave) }
-            if i == 1 { ease([0.42, 0.32, -0.13], b.wave) }
+            if i == 1 { ease([0.24, 0.24, -0.12], b.wave) }
             if i == 0 { ease(simd_mix([0.82, 0.62, 0.16], [0.70, 0.88, 0.52], .init(repeating: wipe)), wash) }
             feet.append(foot)
         }
 
         let isDog = shape == .dog, wag = isDog ? 9.5 : 2.1, segment = isDog ? 0.052 : 0.074
         let sway = ((isDog ? 0.8 : 0.55) * sin(t * wag) * (1 - 0.4 * w.stride) - w.turnRate * 0.5) * awake
-        var joint = SIMD3(-0.50, 0.50, 0.0), up = mix(0.55, -0.75, b.sleep), side = 0.0
+        var joint = SIMD3(-0.50, 0.50, 0.0), up = mix(mix(0.55, -0.75, b.sleep), 0.60, b.wave), side = 0.0
         for i in 0..<10 {
             tail.append(joint)
-            side += sway * 0.14 + 0.045 * awake * sin(t * wag - Double(i) * 0.32) + 0.34 * b.sleep
-            up += mix(0.135, 0.085, b.sleep)
+            side += (sway * 0.14 + 0.045 * awake * sin(t * wag - Double(i) * 0.32)) * (1 - b.wave) + 0.34 * b.sleep
+            up += mix(0.135, 0.085, b.sleep) * (1 - b.wave)
             joint += segment * SIMD3(-cos(up) * cos(side), sin(up), sin(side) * 0.95 * mix(1, cos(up), b.sleep))
         }
     }
