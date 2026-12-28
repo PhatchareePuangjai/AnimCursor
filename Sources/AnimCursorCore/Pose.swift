@@ -31,7 +31,7 @@ public struct Pose: Sendable {
         blink = walker.blink
         spin = walker.time * 1.6
         let b = walker.blend
-        eyes = b.sleep > 0.5 ? .sleep : b.dizzy > 0.4 ? .swirl : b.drag > 0.5 ? .squeeze : b.knead > 0.5 || b.wave > 0.5 ? .happy : .open
+        eyes = b.sleep > 0.5 ? .sleep : b.dizzy > 0.4 ? .swirl : b.drag > 0.5 ? .squeeze : b.knead > 0.5 || b.wave > 0.5 || (shape == .cat && b.wash > 0.5) ? .happy : .open
         switch shape {
         case .cat, .dog: poseLegs(walker, shape)
         case .cloud, .star: poseFloating(walker, shape)
@@ -40,9 +40,12 @@ public struct Pose: Sendable {
 
     private mutating func poseLegs(_ w: Walker, _ shape: Shape) {
         let b = w.blend, t = w.time, step = w.phase * 2 * .pi, awake = 1 - b.sleep
+        // Only cats wash. The paw goes between the mouth and the ear.
+        let wash = shape == .cat ? b.wash : 0, wipe = 0.5 - 0.5 * cos(t * 4.5)
         low = 0.10 * b.drag + 0.03 * b.knead + 0.25 * b.sleep
-        pitch = 0.62 * b.wave + 0.16 * b.knead - 0.05 * b.drag
+        pitch = 0.62 * b.wave + 0.16 * b.knead - 0.05 * b.drag + 0.30 * wash
         nod = [0.09 * b.sleep + 0.03 * b.drag, -0.15 * b.sleep - 0.05 * b.drag]
+        nod += SIMD2(-0.02, -0.08) * wash
         bank = min(max(-w.turnRate * 0.03, -0.12), 0.12) + 0.07 * b.dizzy * sin(t * 5)
         let breath = mix(0.008 * sin(t * 2.4) * (1 - w.stride), 0.022 * sin(t * 1.6), b.sleep)
         squash = 1 + 0.03 * w.reach + 0.02 * w.stride * cos(step * 2) + breath + 0.018 * b.knead * cos(w.beat * 2)
@@ -51,6 +54,7 @@ public struct Pose: Sendable {
             w.headPitch * awake + 0.03 * w.stride * sin(step * 2) - 0.5 * b.wave - 0.10 * b.knead - 0.10 * b.sleep + 0.14 * b.dizzy * cos(t * 5),
             0.05 * sin(t * 0.9) * awake + 0.16 * b.sleep + 0.10 * b.wave * sin(t * 6.5),
         ]
+        look = simd_mix(look, [0.10 * wipe, -0.34 + 0.30 * wipe + 0.05 * sin(t * 14), 0.06 + 0.22 * wipe], .init(repeating: wash))
 
         for i in 0..<4 {
             let isFront = i < 2, side = i % 2 == 0 ? 1.0 : -1.0
@@ -78,6 +82,7 @@ public struct Pose: Sendable {
             foot.y = -dx * s + dy * c + 0.10 + low
             if i == 0 { ease([0.30, 0.74 + 0.05 * cos(t * 13), 0.66 + 0.10 * sin(t * 13)], b.wave) }
             if i == 1 { ease([0.42, 0.32, -0.13], b.wave) }
+            if i == 0 { ease(simd_mix([1.00, 0.64, 0.16], [0.82, 0.98, 0.58], .init(repeating: wipe)), wash) }
             feet.append(foot)
         }
 

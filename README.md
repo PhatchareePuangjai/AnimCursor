@@ -41,6 +41,7 @@ open build/AnimCursor.app
 | Hold and drag | Hold on to the pointer |
 | Scroll | Knead |
 | Shake the pointer | Get dizzy |
+| Stop for a moment | Cats wash their face |
 | Stop for a while | Fall asleep |
 
 To play, choose **Throw Yarn Ball** from the menu bar icon. You can knock the ball along with the pointer.
