@@ -22,6 +22,7 @@ final class Overlay: NSObject {
 
     var style: Style { didSet { applyStyle(old: oldValue) } }
     var sleepAfter: Double { didSet { behavior = Self.behavior(sleepAfter) } }
+    var watchesTyping: Bool { didSet { keys = watchesTyping ? KeyWatch() : nil } }
 
     private let renderer: ToyRenderer
     private let pointer: SystemPointer
@@ -38,6 +39,9 @@ final class Overlay: NSObject {
     private var link: CADisplayLink?
     private var monitors: [Any] = []
     private var clicked = false, rightClicked = false, scrolled = false
+    /// Nil unless the user turned it on.
+    private var keys: KeyWatch?
+    private let caret = Caret()
 
     private var behavior: Behavior
     private var scene: Scene
@@ -45,11 +49,12 @@ final class Overlay: NSObject {
     private var lastDraw = 0.0
     private var dotPop = 0.0
 
-    init(lead: Actor, friend: Actor?, style: Style, sleepAfter: Double, renderer: ToyRenderer, pointer: SystemPointer) {
+    init(lead: Actor, friend: Actor?, style: Style, sleepAfter: Double, watchesTyping: Bool, renderer: ToyRenderer, pointer: SystemPointer) {
         self.renderer = renderer
         self.pointer = pointer
         self.style = style
         self.sleepAfter = sleepAfter
+        self.watchesTyping = watchesTyping
         self.lead = Self.performer(lead, renderer)
         self.friend = friend.map { Self.performer($0, renderer) }
         behavior = Self.behavior(sleepAfter)
@@ -144,6 +149,7 @@ final class Overlay: NSObject {
         // Wakes the slow resting clock at once, so the first movement does not lag.
         watch([.mouseMoved, .leftMouseDragged]) { _ in }
 
+        keys = watchesTyping ? KeyWatch() : nil // A new watch, so keys pressed during a pause do not count.
         lastTick = CACurrentMediaTime()
         let link = view.displayLink(target: self, selector: #selector(tick))
         link.add(to: .main, forMode: .common)
@@ -156,6 +162,7 @@ final class Overlay: NSObject {
         link = nil
         monitors.forEach(NSEvent.removeMonitor)
         monitors = []
+        caret.forget()
         panel.orderOut(nil)
         pointer.show()
     }
@@ -220,8 +227,8 @@ final class Overlay: NSObject {
         moveToScreen(containing: mouse)
 
         behavior.update(PointerSample(time: now, position: mouse, isDown: NSEvent.pressedMouseButtons & 1 != 0,
-                                      clicked: clicked, rightClicked: rightClicked, scrolled: scrolled))
-        scene.update(pointer: target, clicked: clicked, gesture: behavior.gesture, bounds: bounds, dt: dt)
+                                      clicked: clicked, rightClicked: rightClicked, scrolled: scrolled, typed: keys?.sawKey() ?? false))
+        scene.update(pointer: target, gaze: gaze(now, pointer: target), clicked: clicked, gesture: behavior.gesture, bounds: bounds, dt: dt)
         dotPop = clicked ? 1 : max(0, dotPop - dt * 5)
         clicked = false
         rightClicked = false
@@ -239,6 +246,16 @@ final class Overlay: NSObject {
         let walkers = [scene.lead, scene.friend].compactMap { $0 }
         let isBusy = scene.yarn != nil || (behavior.gesture.map { $0 != .sleep } ?? false) || walkers.contains { $0.speed > 4 || abs($0.turnRate) > 0.05 }
         setRate(isBusy ? .fast : behavior.gesture == .sleep ? .asleep : .resting)
+    }
+
+    /// While someone types: the text caret, or the pointer when no caret can be found.
+    private func gaze(_ now: Double, pointer: CGPoint) -> CGPoint? {
+        guard keys != nil, behavior.isTyping else {
+            caret.forget()
+            return nil
+        }
+        // Accessibility measures like the desk does, but in points.
+        return caret.locate(at: now).map { CGPoint(x: $0.x / unit, y: $0.y / unit) } ?? pointer
     }
 
     private func draw(mouse: CGPoint, redraw: Bool) {

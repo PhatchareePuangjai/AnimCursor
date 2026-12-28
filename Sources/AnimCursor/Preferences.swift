@@ -18,6 +18,7 @@ final class Preferences: ObservableObject {
     @Published var showsDot: Bool { didSet { store.set(showsDot, forKey: "showsDot") } }
     /// Seconds without activity.
     @Published var sleepAfter: Double { didSet { store.set(sleepAfter, forKey: "sleepAfter") } }
+    @Published var watchesTyping: Bool { didSet { store.set(watchesTyping, forKey: "watchesTyping") } }
     @Published var isPaused = false
 
     private let store = UserDefaults.standard
@@ -31,5 +32,6 @@ final class Preferences: ObservableObject {
         replacesPointer = store.bool(forKey: "replacesPointer")
         showsDot = store.bool(forKey: "showsDot")
         sleepAfter = max(5, store.double(forKey: "sleepAfter"))
+        watchesTyping = store.bool(forKey: "watchesTyping")
     }
 }
