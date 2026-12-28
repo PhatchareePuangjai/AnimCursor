@@ -7,6 +7,7 @@ Turn your Mac's pointer into a small animated friend. It walks where you point, 
 - **Really 3D.** Characters turn, look around and walk toward you or away from you.
 - **Two looks.** Choose Soft toy or Cartoon.
 - **Bring a friend.** Two characters can walk together.
+- **Paw prints.** Turn on **Settings > General > Leave paw prints** and cats and dogs leave a fading trail.
 - **Use your own art.** Drop in a PNG or a GIF, and the app makes it move.
 - **Stays out of your way.** Characters step aside so that they never sit on the point you click.
 - **Free and open source.** No account and no tracking. The only network use is the update check, and the app asks first.
