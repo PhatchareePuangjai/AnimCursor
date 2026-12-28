@@ -17,6 +17,10 @@ public struct Walker: Sendable {
     public private(set) var turnRate = 0.0
     public private(set) var headYaw = 0.0
     public private(set) var headPitch = 0.0
+    /// Where the gaze is: yaw like the body's, then pitch. Only means something while `attention` is above 0.
+    public private(set) var aim = SIMD2<Double>.zero
+    /// 0 has nothing to look at, 1 has its eyes on it.
+    public private(set) var attention = 0.0
     /// Steps taken. One unit is a full cycle of the legs.
     public private(set) var phase = 0.0
     /// 0 stands still, 1 is a full stride.
@@ -28,6 +32,13 @@ public struct Walker: Sendable {
     public private(set) var blink = 0.0
     /// 0 to 1 and back while a paw reaches out.
     public var reach: Double { pat.map { sin(.pi * $0) } ?? 0 }
+
+    /// How far in front of the screen a gaze seems to be. A gaze overhead then turns the face to the viewer, not away.
+    private static let gazeDepth = 60.0
+    /// Height of the eyes above the feet.
+    private static let eyeLevel = 78.0
+    /// How far to one side a gaze must be before a standing body turns to that side.
+    private static let sideStep = 40.0
 
     /// Length of the string.
     let rope: Double
@@ -51,9 +62,10 @@ public struct Walker: Sendable {
 
     /// - Parameters:
     ///   - gesture: a mood to hold, or nil to walk.
+    ///   - gaze: a point to keep looking at, or nil to watch the target.
     ///   - avoiding: points the body may not cover, such as the click point.
     ///   - neighbor: feet of someone to keep elbow room from.
-    mutating func step(toward target: CGPoint, avoiding: [CGPoint], neighbor: CGPoint? = nil, gesture: Mood?, bounds: CGRect, dt: Double) {
+    mutating func step(toward target: CGPoint, gaze: CGPoint? = nil, avoiding: [CGPoint], neighbor: CGPoint? = nil, gesture: Mood?, bounds: CGRect, dt: Double) {
         time += dt
         beat += dt * 9
         func ease(_ value: inout Double, _ on: Bool, _ rate: Double) { value += ((on ? 1 : 0) - value) * min(1, dt * rate) }
@@ -69,7 +81,8 @@ public struct Walker: Sendable {
         let rules = Rules(target: isRooted ? nil : target, rope: mix(rope, 66, blend.drag), lift: mix(34, 14, blend.drag),
                           avoiding: gesture == .drag ? [] : avoiding, neighbor: neighbor, bounds: bounds, prefersLeft: cos(yaw) > 0)
         move(to: rules.spot(from: CGPoint(x: x, y: y)), dt: dt)
-        turn(dx: dx, dy: dy, gesture: gesture, dt: dt)
+        turn(dx: dx, dy: dy, gaze: gaze, gesture: gesture, dt: dt)
+        attend(to: gaze, dt: dt)
 
         if let p = pat { pat = p + dt / 0.42 > 1 ? nil : p + dt / 0.42 }
         let sinceBlink = time - nextBlink
@@ -93,13 +106,15 @@ public struct Walker: Sendable {
         stillFor = speed > 12 ? 0 : stillFor + dt
     }
 
-    private mutating func turn(dx: Double, dy: Double, gesture: Mood?, dt: Double) {
+    private mutating func turn(dx: Double, dy: Double, gaze: CGPoint?, gesture: Mood?, dt: Double) {
         let toTarget = atan2(dy * 1.25, dx)
         var goal = toTarget
         if gesture == .wave {
             goal = 1.25
         } else if stillFor > 0.5, gesture != .drag {
-            goal = cos(yaw) >= 0 ? 0.75 : .pi - 0.75
+            // Straight above or below, the gaze has no side, so the body keeps the one it has.
+            let side = gaze.map { $0.x - x }.flatMap { abs($0) > Self.sideStep ? $0 : nil } ?? cos(yaw)
+            goal = side >= 0 ? 0.75 : .pi - 0.75
         }
         var error = wrapped(goal - yaw)
         // Left to right and back again swings past the viewer, so the face stays in sight.
@@ -107,11 +122,27 @@ public struct Walker: Sendable {
         if abs(error) > 2, sin(yaw) > -0.6, sin(yaw + error / 2) < 0 { error -= (error > 0 ? 1 : -1) * 2 * .pi }
         turnRate += (error * 60 - turnRate * 13) * dt
         yaw += turnRate * dt
+        guard gaze == nil else { return }
         // Watches the target, then after a while looks up at the viewer.
         let interest = stillFor > 2.5 ? 1.35 : toTarget
         let look = min(max(wrapped(interest - yaw), -0.85), 0.85) * (1 - blend.wave)
         headYaw += (look - headYaw) * min(1, dt * (stillFor > 2.5 ? 4 : 12))
         headPitch += (min(max(-dy / 420, -0.25), 0.3) - headPitch) * min(1, dt * 8)
+    }
+
+    /// The head turns half of the way to the gaze and the eyes do the rest, so the face stays in sight.
+    private mutating func attend(to gaze: CGPoint?, dt: Double) {
+        attention += ((gaze == nil ? 0 : 1) - attention) * min(1, dt * 14)
+        guard let gaze else {
+            if attention < 0.001 { attention = 0 }
+            return
+        }
+        let dx = gaze.x - x, up = y - Self.eyeLevel - gaze.y
+        let goal = SIMD2(atan2(Self.gazeDepth, dx), atan2(up, hypot(dx, Self.gazeDepth)))
+        aim = attention < 0.2 ? goal : aim + (goal - aim) * min(1, dt * 20)
+        let look = min(max(0.55 * wrapped(aim.x - yaw), -0.85), 0.85)
+        headYaw += (look - headYaw) * min(1, dt * 12)
+        headPitch += (min(max(aim.y, -0.25), 0.3) - headPitch) * min(1, dt * 8)
     }
 }
 
