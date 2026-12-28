@@ -1,0 +1,22 @@
+{
+  "animations" : {
+    "idle" : {
+      "columns" : 12,
+      "directions" : 8,
+      "file" : "idle.png",
+      "fps" : 6,
+      "frames" : 12
+    },
+    "walk" : {
+      "columns" : 12,
+      "directions" : 8,
+      "file" : "walk.png",
+      "fps" : 20,
+      "frames" : 12
+    }
+  },
+  "author" : "AnimCursor contributors",
+  "format" : 1,
+  "license" : "CC0-1.0",
+  "name" : "Snowy (sprites)"
+}
