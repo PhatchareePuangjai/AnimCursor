@@ -276,8 +276,10 @@ final class Overlay: NSObject {
         let place = caret.locate(at: now), points = CGAffineTransform(scaleX: 1 / unit, y: 1 / unit)
         var text = place?.line.applying(points)
         if text == nil, caret.hasAnswer {
-            // People often type where they just clicked, so the best guess is the row of the pointer.
-            text = CGRect(x: pointer.x - 200, y: pointer.y - 12 / unit, width: 400, height: 24 / unit)
+            // People often type where they just clicked, so the best guess is the row the pointer was on at the last key.
+            // A row that moved along with the pointer would keep everyone from following it.
+            let guess = deskPoint(behavior.typingPosition)
+            text = CGRect(x: guess.x - 200, y: guess.y - 12 / unit, width: 400, height: 24 / unit)
         }
         return (place?.caret.applying(points) ?? pointer, style.hopsOffText ? text : nil)
     }

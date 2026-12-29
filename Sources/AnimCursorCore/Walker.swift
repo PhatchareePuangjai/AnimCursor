@@ -109,14 +109,14 @@ public struct Walker: Sendable {
                           avoiding: gesture == .drag ? [] : avoiding, neighbor: neighbor, bounds: bounds, prefersLeft: cos(yaw) > 0)
         let here = CGPoint(x: x, y: y)
         var spot = rules.spot(from: here)
-        if jump == nil, let text, gesture == nil || gesture == .press {
-            let isBlocked = Rules.covers(text, from: spot)
-            if Rules.covers(text, from: here) || (isBlocked && rules.coversPoint(from: here)) {
+        // Someone on the way to a clear spot walks across the text and keeps going.
+        if jump == nil, let text, gesture == nil || gesture == .press, Rules.covers(text, from: spot) {
+            if Rules.covers(text, from: here) || rules.coversPoint(from: here) {
                 // The line grows to the right. Landing there would mean another jump after a few letters.
                 let row = CGRect(x: text.minX, y: text.minY, width: text.width + 600, height: text.height)
                 jump = (rules.landing(off: row, from: here) ?? rules.landing(off: text, from: here)).map { Jump(from: here, to: $0) }
                 isAway = jump != nil
-            } else if isBlocked {
+            } else {
                 spot = here // Waits beside the text instead of walking onto it.
             }
         }

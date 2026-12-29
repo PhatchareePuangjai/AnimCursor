@@ -5,8 +5,10 @@ import Testing
 private let screen = CGRect(x: 0, y: 0, width: 1500, height: 900)
 
 private extension Scene {
-    mutating func run(_ seconds: Double, pointer: CGPoint, gaze: CGPoint? = nil, gesture: Mood? = nil) {
-        for _ in 0..<Int((seconds * 120).rounded()) { update(pointer: pointer, gaze: gaze, clicked: false, gesture: gesture, bounds: screen, dt: 1 / 120) }
+    mutating func run(_ seconds: Double, pointer: CGPoint, gaze: CGPoint? = nil, text: CGRect? = nil, gesture: Mood? = nil) {
+        for _ in 0..<Int((seconds * 120).rounded()) {
+            update(pointer: pointer, gaze: gaze, text: text, clicked: false, gesture: gesture, bounds: screen, dt: 1 / 120)
+        }
     }
 }
 
@@ -216,6 +218,45 @@ private func covers(_ walker: Walker, _ point: CGPoint) -> Bool {
         }
         #expect(jumps == 1)
         #expect(!Rules.covers(text, from: CGPoint(x: scene.lead.x, y: scene.lead.y)))
+    }
+
+    /// The pointer crosses the line and stops on the other side before the character has caught up.
+    @Test(arguments: [200.0, 450, 620, 750, 880, 1050, 1300], [true, false])
+    func crossesTheTextToReachThePointer(x: Double, goesDown: Bool) {
+        let text = CGRect(x: 600, y: 440, width: 300, height: 20)
+        let start = CGPoint(x: 750, y: goesDown ? 220 : 720), stop = CGPoint(x: x, y: goesDown ? 720 : 220)
+        for hasFriend in [false, true] {
+            var scene = Scene(pointer: start)
+            scene.hasFriend = hasFriend
+            scene.run(3, pointer: start)
+            for i in 1...18 {
+                let t = Double(i) / 18
+                scene.run(1.0 / 120, pointer: CGPoint(x: start.x + (stop.x - start.x) * t, y: start.y + (stop.y - start.y) * t), text: text)
+            }
+            scene.run(1.8, pointer: stop, text: text)
+            scene.run(3, pointer: stop)
+            #expect(hypot(scene.lead.x - stop.x, scene.lead.y - stop.y) < 160, "left behind at \(scene.lead.x), \(scene.lead.y)")
+        }
+    }
+
+    /// Some apps report no text cursor, so the row of the pointer at the last key stands in for the line.
+    @Test(arguments: [CGVector(dx: 600, dy: 0), CGVector(dx: -500, dy: 0), CGVector(dx: 0, dy: 300), CGVector(dx: 400, dy: -300)])
+    func followsThePointerAwayFromAGuessedRow(way: CGVector) {
+        let start = CGPoint(x: 700, y: 450), stop = CGPoint(x: start.x + way.dx, y: start.y + way.dy)
+        var scene = Scene(pointer: start), behavior = Behavior(), time = 0.0
+        func frame(_ pointer: CGPoint, typed: Bool = false) {
+            time += 1.0 / 120
+            behavior.update(PointerSample(time: time, position: pointer, typed: typed))
+            let guess = behavior.typingPosition
+            let row = behavior.isTyping ? CGRect(x: guess.x - 200, y: guess.y - 12, width: 400, height: 24) : nil
+            scene.update(pointer: pointer, gaze: pointer, text: row, clicked: false, gesture: behavior.gesture, bounds: screen, dt: 1 / 120)
+        }
+        for _ in 0..<360 { frame(start) }
+        frame(start, typed: true)
+        for i in 1...30 { frame(CGPoint(x: start.x + way.dx * Double(i) / 30, y: start.y + way.dy * Double(i) / 30)) }
+        for _ in 0..<150 { frame(stop) }
+        #expect(behavior.isTyping, "the character must catch up before typing ends")
+        #expect(hypot(scene.lead.x - stop.x, scene.lead.y - stop.y) < 160, "left behind at \(scene.lead.x), \(scene.lead.y)")
     }
 
     @Test func textElsewhereIsNoReasonToJump() {
