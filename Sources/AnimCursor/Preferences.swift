@@ -4,7 +4,7 @@ import Foundation
 /// Everything the user can change, saved as it changes.
 @MainActor
 final class Preferences: ObservableObject {
-    static let sizes = 60.0...220.0
+    static let sizes = 40.0...220.0
     static let defaultActor = Toy.mochi.rawValue
 
     /// A `CharacterLibrary.Entry.id`.

@@ -2,7 +2,7 @@
 
 Turn your Mac's pointer into a small animated friend. It walks where you point, waves when you right-click and naps when you stop.
 
-![Mochi, Snow, Anya, Biscuit, Mali, Puff and Twinkle in both looks](docs/characters.png)
+![Mochi, Snow, Anya, Biscuit, Moji, Puff and Twinkle in both looks](docs/characters.png)
 
 - **Really 3D.** Characters turn, look around and walk toward you or away from you.
 - **Two looks.** Choose Soft toy or Cartoon.
@@ -62,7 +62,7 @@ To make the characters notice your typing, open **Settings > General** and turn 
 
 ## The characters
 
-Mochi, Biscuit the dog, Puff the cloud and Twinkle the star are made up. Snow and Anya are real cats. Mali is a Khao Manee, a white Thai cat with one blue eye and one amber eye.
+Mochi, Biscuit the dog, Puff the cloud and Twinkle the star are made up. Snow and Anya are real cats. Moji is a Khao Manee, a white Thai cat with one blue eye and one amber eye.
 
 ## Use your own character
 
@@ -92,9 +92,12 @@ If AnimCursor quits or crashes, macOS shows your pointer again.
 | `Sources/AnimCursorCore` | Movement, moods, poses and the sprite format |
 | `Sources/AnimCursorToys` | The 3D characters: one Metal shader and its renderer |
 | `Sources/AnimCursor` | The app: overlay, menu and settings |
-| `Sources/animcursor-art` | Draws the icon, the picture above and the example |
+| `Sources/animcursor-art` | Draws the icon, the picture above, the example and the website's pictures |
+| `site` | The website, [animcursor.noomz.space](https://animcursor.noomz.space) |
 
-Run the tests with `swift test`. After you change a character, run `swift run animcursor-art moods moods.png` to see it in every mood, and `swift run animcursor-art all` to update the pictures.
+Run the tests with `swift test`. After you change a character, run `swift run animcursor-art moods moods.png` to see it in every mood, and `swift run animcursor-art all` to update the pictures. [Update the website](docs/RELEASING.md#update-the-website) covers the pictures in `site`.
+
+If you work with an AI coding agent, point it to [llms.txt](llms.txt). It covers development and custom characters.
 
 Send only art that you made or that you may share under CC0.
 
